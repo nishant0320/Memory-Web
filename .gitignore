@@ -43,7 +43,6 @@ backend/chroma_db/**
 
 # Local, generated token proof copy at repo root
 benchmark_report.audit.json
-mediumArticle.md
 
 # Submission collateral / local prep notes
 docs/
