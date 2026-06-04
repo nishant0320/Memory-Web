@@ -35,9 +35,9 @@ run_app.sh
 # Generated backend data artifacts
 backend/data/sec_edgar/
 backend/data/wikipedia/
-backend/data/vector_index.faiss
-backend/data/graph.gml
-backend/data/chunks.json
+# backend/data/vector_index.faiss
+# backend/data/graph.gml
+# backend/data/chunks.json
 backend/chroma_db/
 backend/chroma_db/**
 
