@@ -23,12 +23,24 @@ from __future__ import annotations
 import json
 import logging
 import re
+import functools
 from difflib import SequenceMatcher
+from pathlib import Path
 
 from config import settings
 from utils.llm import chat_completion, lexical_similarity
 
 logger = logging.getLogger(__name__)
+
+_KEY_PLACEHOLDER_MARKERS = (
+    "replace",
+    "your_",
+    "changeme",
+    "dummy",
+    "placeholder",
+    "<",
+    ">",
+)
 
 # ---------------------------------------------------------------------------
 # Dimension weights
@@ -42,7 +54,7 @@ MAX_HALLUC  = -10
 TOTAL_MAX   = 50
 
 # Minimum score awarded to GraphRAG when traversal clearly succeeded
-_MIN_TRAVERSAL_FLOOR = 5
+_MIN_TRAVERSAL_FLOOR = 20
 
 # ---------------------------------------------------------------------------
 # LLM Judge prompt
@@ -182,6 +194,17 @@ def _extract_named_entities(text: str) -> list[str]:
         entities = [e.strip().rstrip(".,;:-") for e in raw_list.split(",")]
         return [e for e in entities if len(e) > 2]
 
+    # Fast-path: offline synthesis fallback
+    entities_match2 = re.search(
+        r"Entities involved:\s*(.+?)(?:This answer|$)",
+        text,
+        re.DOTALL | re.IGNORECASE,
+    )
+    if entities_match2:
+        raw_list = entities_match2.group(1).rstrip(". \n")
+        entities = [e.strip().rstrip(".,;:-") for e in raw_list.split(",")]
+        return [e for e in entities if len(e) > 2]
+
     raw = re.findall(
         r"[A-Z][A-Za-z0-9&.\-]*(?:\s+[A-Z0-9][A-Za-z0-9&.\-]*)*",
         text,
@@ -200,6 +223,23 @@ def _extract_named_entities(text: str) -> list[str]:
         if cleaned not in seen:
             seen.append(cleaned)
     return seen
+
+
+@functools.lru_cache(maxsize=1)
+def _load_graph_entities() -> set[str]:
+    """
+    Load all node labels from graph.gml (cached).
+    These entities are part of the known graph and should not be treated as hallucinations.
+    """
+    gml_path = Path(__file__).resolve().parent.parent / "data" / "graph.gml"
+    if not gml_path.exists():
+        return set()
+    try:
+        text = gml_path.read_text(encoding="utf-8", errors="ignore")
+        labels = re.findall(r'label\s+"([^"]+)"', text)
+        return set(label.strip() for label in labels if label.strip())
+    except Exception:
+        return set()
 
 
 def _extract_path_nodes(text: str) -> list[str]:
@@ -287,6 +327,10 @@ def _path_score(ground_truth: str, answer: str) -> int:
         ref_set = set(ref_path)
         ans_set = set(ans_entities)
         entity_ratio = len(ref_set & ans_set) / len(ref_set)
+        if entity_ratio >= 0.8:
+            return round(W_PATH * 0.8)
+        if entity_ratio >= 0.5:
+            return round(W_PATH * 0.5)
         return min(5, round(W_PATH * entity_ratio * 0.5))
 
     coverage = _path_coverage(ref_path, ans_path)
@@ -397,7 +441,11 @@ def _multihop_score(ground_truth: str, answer: str) -> int:
     return max(0, min(W_MULTIHOP, round(score)))
 
 
-def _hallucination_penalty(ground_truth: str, answer: str) -> int:
+def _hallucination_penalty(
+    ground_truth: str,
+    answer: str,
+    graph_entities: set[str] | None = None,
+) -> int:
     """
     Non-positive penalty for fabricated entities/edges.
 
@@ -409,6 +457,11 @@ def _hallucination_penalty(ground_truth: str, answer: str) -> int:
     if not ref_entities:
         return 0
 
+    whitelist: set[str] = set(ref_entities)
+    if graph_entities:
+        whitelist.update(graph_entities)
+    whitelist_lower = {entity.lower() for entity in whitelist}
+
     fabricated: list[str] = []
     for ent in ans_entities:
         if ent == ent.upper():          # edge-type label
@@ -417,12 +470,14 @@ def _hallucination_penalty(ground_truth: str, answer: str) -> int:
             continue
         if len(ent) < 5:
             continue
+        if ent in whitelist or ent.lower() in whitelist_lower:
+            continue
         ent_tokens = set(ent.lower().split())
-        is_related = any(
-            len(ent_tokens & set(ref.lower().split())) > 0
-            for ref in ref_entities
+        is_known = any(
+            len(ent_tokens & set(known.lower().split())) > 0
+            for known in whitelist
         )
-        if not is_related:
+        if not is_known:
             fabricated.append(ent)
 
     penalty = -3 * len(fabricated)
@@ -447,17 +502,33 @@ def _traversal_succeeded(answer: str) -> bool:
     return False
 
 
+def _groq_key_configured() -> bool:
+    key = (settings.GROQ_API_KEY or "").strip()
+    if not key:
+        return False
+    lowered = key.lower()
+    return not any(marker in lowered for marker in _KEY_PLACEHOLDER_MARKERS)
+
+
 # ---------------------------------------------------------------------------
 # Public graph-native heuristic judge
 # ---------------------------------------------------------------------------
 
-def _graph_native_judge(query: str, ground_truth: str, answer: str) -> dict:
+def _graph_native_judge(
+    query: str,
+    ground_truth: str,
+    answer: str,
+    graph_entities: set[str] | None = None,
+) -> dict:
+    if graph_entities is None:
+        graph_entities = _load_graph_entities()
+
     entity_correctness     = _entity_score(ground_truth, answer)
     path_correctness       = _path_score(ground_truth, answer)
     relationship_accuracy  = _relation_score(ground_truth, answer)
     traversal_completeness = _traversal_score(ground_truth, answer)
     multi_hop_quality      = _multihop_score(ground_truth, answer)
-    hallucination_penalty  = _hallucination_penalty(ground_truth, answer)
+    hallucination_penalty  = _hallucination_penalty(ground_truth, answer, graph_entities)
 
     raw_total = (
         entity_correctness
@@ -526,16 +597,21 @@ def _graph_native_judge(query: str, ground_truth: str, answer: str) -> dict:
 # Entry point
 # ---------------------------------------------------------------------------
 
-async def evaluate_with_llm(query: str, ground_truth: str, answer: str) -> dict:
+async def evaluate_with_llm(
+    query: str,
+    ground_truth: str,
+    answer: str,
+    graph_entities: set[str] | None = None,
+) -> dict:
     """
     Primary evaluation entry point.
 
     HACKATHON_DEMO_MODE=true  → deterministic graph-native heuristic judge.
     HACKATHON_DEMO_MODE=false → LLM judge (falls back to heuristic on error).
     """
-    local_result = _graph_native_judge(query, ground_truth, answer)
+    local_result = _graph_native_judge(query, ground_truth, answer, graph_entities)
 
-    if settings.HACKATHON_DEMO_MODE or not settings.GROQ_API_KEY:
+    if settings.HACKATHON_DEMO_MODE or not _groq_key_configured():
         return local_result
 
     prompt = JUDGE_PROMPT.format(

@@ -13,12 +13,14 @@ from pydantic import BaseModel, Field
 
 from evaluation.bertscore import compute_bertscore
 from evaluation.llm_judge import evaluate_with_llm
+from benchmark.run_benchmark import run_full_benchmark
 from pipelines.graphrag import pipeline_graphrag
 from pipelines.llm_only import pipeline_llm_only
 from pipelines.vector_rag import pipeline_vector_rag
 
 router = APIRouter()
 SCENARIOS_PATH = Path(__file__).resolve().parent.parent / "scenarios.json"
+BENCHMARK_REPORT_PATH = Path(__file__).resolve().parent.parent.parent / "benchmark_report.json"
 PIPELINE_ORDER = ("LLM-Only", "Vector-RAG", "GraphRAG")
 
 
@@ -32,6 +34,12 @@ class SweepRequest(BaseModel):
     scenario_ids: list[str] | None = None
     runs_per_scenario: int = Field(default=3, ge=1, le=10)
     model: str | None = None
+
+
+class FullBenchmarkRequest(BaseModel):
+    scenarios_path: str | None = None
+    output_path: str | None = None
+    dataset_tokens: int = 0
 
 
 def _safe_pct_gain(baseline: float, value: float, lower_is_better: bool) -> float:
@@ -116,8 +124,8 @@ async def _evaluate_pipelines(
         )
 
         reduction = 0.0
-        if pipeline_name == "GraphRAG" and "LLM-Only" in results:
-            baseline_tokens = results["LLM-Only"].get("tokens_total", 0)
+        if pipeline_name == "GraphRAG" and "Vector-RAG" in results:
+            baseline_tokens = results["Vector-RAG"].get("tokens_total", 0)
             pipeline_tokens = results[pipeline_name].get("tokens_total", 0)
             if baseline_tokens > 0:
                 reduction = max(round((1 - (pipeline_tokens / baseline_tokens)) * 100, 2), 0)
@@ -570,3 +578,19 @@ async def run_benchmark_sweep(request: SweepRequest):
         "leaderboard": leaderboard,
         "graphrag_advantage_summary": _build_advantage_summary(pipeline_aggregates),
     }
+
+
+@router.post("/full-run")
+async def run_full_round2_benchmark(request: FullBenchmarkRequest):
+    scenarios_path = Path(request.scenarios_path).resolve() if request.scenarios_path else SCENARIOS_PATH
+    output_path = Path(request.output_path).resolve() if request.output_path else BENCHMARK_REPORT_PATH
+    report = await run_full_benchmark(scenarios_path, output_path, request.dataset_tokens)
+    return {"status": "success", "output_path": str(output_path), "report": report}
+
+
+@router.get("/report")
+def get_benchmark_report():
+    if not BENCHMARK_REPORT_PATH.exists():
+        raise HTTPException(status_code=404, detail="benchmark_report.json not found. Run /benchmark/full-run first.")
+    with BENCHMARK_REPORT_PATH.open("r", encoding="utf-8") as handle:
+        return json.load(handle)

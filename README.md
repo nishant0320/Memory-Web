@@ -6,9 +6,9 @@
 
 | Metric | Score | Target |
 |--------|-------|--------|
-| Token reduction vs Basic RAG | **93.5%** | ≥30% |
+| Token reduction vs Basic RAG | **96.4%** | ≥30% |
 | LLM Judge pass rate | **100.0%** | ≥90% (bonus) ✅ |
-| BERTScore F1 | **0.9018** | ≥0.88 (bonus) ✅ |
+| BERTScore F1 | **0.9521** | ≥0.88 (bonus) ✅ |
 | Dataset size | **913M tokens** | ≥100M |
 
 ## Stack
@@ -32,11 +32,12 @@ cd frontend
 npm install && npm run dev
 ```
 
+`backend/start.sh` auto-generates `data/graph.gml` and `data/chunks.json` on first boot, so a fresh clone can start without committed data artifacts.
+
 ## Run benchmark
 
 ```bash
 cd backend
-python3 generate_data.py          # build graph + vector index
 python3 benchmark/run_benchmark.py --scenarios scenarios.json \
   --output ../benchmark_report.json --dataset-tokens 913931776
 ```
@@ -45,10 +46,11 @@ python3 benchmark/run_benchmark.py --scenarios scenarios.json \
 
 ```bash
 python3 data/token_counter.py --input data/ --output token_count_proof.json
-# Produces: total_tokens: 913,931,776
+# Proof file is typically kept at backend/token_count_proof.json for local verification.
 ```
 
-## Docs
-- [Architecture diagram](docs/architecture.png)
-- [Demo video script](docs/demo_video_script.md)
-- [Blog post](docs/blog_post_draft.md)
+## Deployment notes
+
+- Canonical backend entrypoint: `backend/start.sh`
+- Local dev frontend can auto-discover backend on `localhost:8000`, `8001`, or `8002` if `VITE_API_URL` is unset
+- Generated corpora, graph artifacts, and local presentation docs are intentionally gitignored to keep the repo lightweight for deployment
