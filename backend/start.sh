@@ -9,8 +9,8 @@ if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
     PYTHON_BIN="python"
 fi
 
-# Auto-generate graph + vector artifacts if missing.
-if [ ! -f "data/graph.gml" ] || [ ! -f "data/chunks.json" ]; then
+# Auto-generate graph + vector artifacts if any are missing.
+if [ ! -f "data/graph.gml" ] || [ ! -f "data/chunks.json" ] || [ ! -f "data/vector_index.faiss" ]; then
     echo "[setup] Generating graph and vector data..."
     "$PYTHON_BIN" generate_data.py
     echo "[setup] Data generation complete."

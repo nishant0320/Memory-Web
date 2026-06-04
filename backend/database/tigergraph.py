@@ -399,8 +399,24 @@ class TigerGraphClient:
 
         # ── Load NetworkX as fallback (always, for validation + fallback) ──
         self.nx_graph: nx.DiGraph
+        gml_path = DATA_DIR / "graph.gml"
+        # Auto-generate data files if missing (e.g. HuggingFace cold-start)
+        if not gml_path.exists():
+            try:
+                import subprocess, sys
+                generate_script = Path(__file__).resolve().parent.parent / "generate_data.py"
+                print("[TigerGraph] graph.gml missing — running generate_data.py to create data files…")
+                subprocess.run(
+                    [sys.executable, str(generate_script)],
+                    cwd=str(Path(__file__).resolve().parent.parent),
+                    check=True,
+                    timeout=120,
+                )
+                print("[TigerGraph] Data generation complete.")
+            except Exception as gen_exc:
+                logger.warning("[TigerGraph] Auto-generation failed: %s", gen_exc)
         try:
-            self.nx_graph = nx.read_gml(DATA_DIR / "graph.gml")
+            self.nx_graph = nx.read_gml(gml_path)
             print(
                 f"[TigerGraph] NetworkX graph loaded: "
                 f"{self.nx_graph.number_of_nodes()} nodes, "
