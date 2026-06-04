@@ -11,6 +11,7 @@
 | BERTScore F1 | **0.9521** | ≥0.88 (bonus) ✅ |
 | Dataset size | **913M tokens** | ≥100M |
 
+
 ## Stack
 - **LLM**: Gemini 1.5 Flash (via REST API)
 - **Graph**: TigerGraph (NetworkX fallback)
