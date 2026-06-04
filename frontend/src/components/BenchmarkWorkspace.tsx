@@ -600,15 +600,21 @@ export default function BenchmarkWorkspace({
               <Database className="h-4 w-4 text-[var(--gp-info)]" /> Vector RAG Evidence Trace
             </h3>
             <ScrollableRegion className="max-h-[320px] space-y-2 overflow-y-auto pr-1">
-              {results['Vector-RAG']?.retrieval_context?.map((chunk, index) => (
-                <div
-                  key={`${index}-${chunk.slice(0, 20)}`}
-                  className="rounded-xl border border-[var(--gp-border)] bg-[var(--gp-surface-muted)] p-3 text-xs leading-relaxed text-[var(--gp-text-muted)]"
-                >
-                  <div className="mb-1 font-bold text-[var(--gp-text-subtle)]">Chunk {index + 1}</div>
-                  <div className="break-words">{chunk.replace(/\[Score: .*?\]\s*/, '')}</div>
+              {(results['Vector-RAG']?.retrieval_context?.length ?? 0) > 0 ? (
+                results['Vector-RAG']?.retrieval_context?.map((chunk, index) => (
+                  <div
+                    key={`${index}-${chunk.slice(0, 20)}`}
+                    className="rounded-xl border border-[var(--gp-border)] bg-[var(--gp-surface-muted)] p-3 text-xs leading-relaxed text-[var(--gp-text-muted)]"
+                  >
+                    <div className="mb-1 font-bold text-[var(--gp-text-subtle)]">Chunk {index + 1}</div>
+                    <div className="break-words">{chunk.replace(/\[Score: .*?\]\s*/, '')}</div>
+                  </div>
+                ))
+              ) : (
+                <div className="rounded-xl border border-dashed border-[var(--gp-border)] bg-[var(--gp-surface-muted)] p-3 text-xs text-[var(--gp-text-subtle)]">
+                  No vector evidence chunks were returned for this run.
                 </div>
-              ))}
+              )}
             </ScrollableRegion>
           </div>
 
@@ -617,14 +623,20 @@ export default function BenchmarkWorkspace({
               <Network className="h-4 w-4 text-[var(--gp-accent)]" /> GraphRAG Traversal Trace
             </h3>
             <ScrollableRegion className="max-h-[320px] space-y-2 overflow-y-auto pr-1">
-              {graphResult?.retrieval_context?.map((trace, index) => (
-                <div
-                  key={`${index}-${trace.slice(0, 20)}`}
-                  className="rounded-xl border border-[var(--gp-accent-soft)] bg-[var(--gp-accent-ghost)] p-3 text-xs text-[var(--gp-accent-strong)]"
-                >
-                  <div className="break-words">{trace}</div>
+              {(graphResult?.retrieval_context?.length ?? 0) > 0 ? (
+                graphResult?.retrieval_context?.map((trace, index) => (
+                  <div
+                    key={`${index}-${trace.slice(0, 20)}`}
+                    className="rounded-xl border border-[var(--gp-accent-soft)] bg-[var(--gp-accent-ghost)] p-3 text-xs text-[var(--gp-accent-strong)]"
+                  >
+                    <div className="break-words">{trace}</div>
+                  </div>
+                ))
+              ) : (
+                <div className="rounded-xl border border-dashed border-[var(--gp-accent-soft)] bg-[var(--gp-accent-ghost)] p-3 text-xs text-[var(--gp-accent-strong)]">
+                  No graph trace payload was returned, but the benchmark answer is still available below.
                 </div>
-              ))}
+              )}
             </ScrollableRegion>
             {reasoningPath.length > 0 && (
               <div className="mt-4 rounded-xl border border-[var(--gp-accent-soft)] bg-[var(--gp-accent-ghost)] p-3">

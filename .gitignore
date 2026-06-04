@@ -48,4 +48,7 @@ benchmark_report.audit.json
 docs/
 interview_prep.html
 interview_prep.md
-benchmark_metrics_by _scenario.md
+benchmark_metrics_by_scenario.md
+
+# Local alternate package-manager lockfile
+frontend/bun.lock

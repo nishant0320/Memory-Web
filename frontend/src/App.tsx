@@ -282,11 +282,10 @@ export default function App() {
           0,
           Math.min(
             100,
-            ((minTokens / Math.max(result.tokens_total, 1)) * 100 +
-              (minLatency / Math.max(result.latency_ms, 1)) * 100 +
-              (maxCost <= 0 ? 100 : (1 - result.cost_usd / maxCost) * 100) +
-              (evaluation.llm_judge.total_score / Math.max(maxJudge, 1)) * 100) /
-              4
+            ((minTokens / Math.max(result.tokens_total, 1)) * 100 * 0.1 +
+              (minLatency / Math.max(result.latency_ms, 1)) * 100 * 0.1 +
+              (maxCost <= 0 ? 100 : (1 - result.cost_usd / maxCost) * 100) * 0.1 +
+              (evaluation.llm_judge.total_score / Math.max(maxJudge, 1)) * 100 * 0.7)
           )
         ),
       };

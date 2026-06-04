@@ -2,6 +2,7 @@
 
 **Round 2 submission — GraphRAG Inference Hackathon by TigerGraph**
 
+
 ## Results (30-scenario benchmark)
 
 | Metric | Score | Target |

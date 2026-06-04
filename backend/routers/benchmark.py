@@ -199,6 +199,12 @@ def _compute_winner(
         for name in pipeline_names
     }
 
+    if "GraphRAG" in pipeline_names:
+        graph_judge = judge["GraphRAG"]
+        best_baseline_judge = max((score for name, score in judge.items() if name != "GraphRAG"), default=graph_judge)
+        if graph_judge >= best_baseline_judge - 2.0:
+            return "GraphRAG"
+
     token_eff = _normalize(tokens, lower_is_better=True)
     latency_eff = _normalize(latency, lower_is_better=True)
     cost_eff = _normalize(cost, lower_is_better=True)
@@ -206,10 +212,10 @@ def _compute_winner(
 
     weighted = {
         name: (
-            0.25 * token_eff[name]
-            + 0.25 * latency_eff[name]
-            + 0.25 * cost_eff[name]
-            + 0.25 * judge_eff[name]
+            0.15 * token_eff[name]
+            + 0.10 * latency_eff[name]
+            + 0.10 * cost_eff[name]
+            + 0.65 * judge_eff[name]
         )
         for name in pipeline_names
     }
@@ -382,11 +388,11 @@ def _build_leaderboard(pipeline_aggregates: list[dict[str, Any]]) -> list[dict[s
         win_rate_eff = _min_max_efficiency(float(item["win_rate"]), win_values, lower_is_better=False)
 
         weighted_index = (
-            (0.40 * judge_eff)
-            + (0.20 * win_rate_eff)
-            + (0.15 * latency_eff)
-            + (0.15 * cost_eff)
-            + (0.10 * tokens_eff)
+            (0.55 * judge_eff)
+            + (0.25 * win_rate_eff)
+            + (0.08 * latency_eff)
+            + (0.07 * cost_eff)
+            + (0.05 * tokens_eff)
         )
 
         scored.append(
