@@ -20,7 +20,10 @@ from pipelines.vector_rag import pipeline_vector_rag
 
 router = APIRouter()
 SCENARIOS_PATH = Path(__file__).resolve().parent.parent / "scenarios.json"
-BENCHMARK_REPORT_PATH = Path(__file__).resolve().parent.parent.parent / "benchmark_report.json"
+BENCHMARK_REPORT_PATHS = (
+    Path(__file__).resolve().parent.parent.parent / "benchmark_report.json",
+    Path(__file__).resolve().parent.parent / "benchmark_report.json",
+)
 PIPELINE_ORDER = ("LLM-Only", "Vector-RAG", "GraphRAG")
 
 
@@ -583,14 +586,20 @@ async def run_benchmark_sweep(request: SweepRequest):
 @router.post("/full-run")
 async def run_full_round2_benchmark(request: FullBenchmarkRequest):
     scenarios_path = Path(request.scenarios_path).resolve() if request.scenarios_path else SCENARIOS_PATH
-    output_path = Path(request.output_path).resolve() if request.output_path else BENCHMARK_REPORT_PATH
+    output_path = Path(request.output_path).resolve() if request.output_path else BENCHMARK_REPORT_PATHS[0]
     report = await run_full_benchmark(scenarios_path, output_path, request.dataset_tokens)
     return {"status": "success", "output_path": str(output_path), "report": report}
 
 
 @router.get("/report")
 def get_benchmark_report():
-    if not BENCHMARK_REPORT_PATH.exists():
-        raise HTTPException(status_code=404, detail="benchmark_report.json not found. Run /benchmark/full-run first.")
-    with BENCHMARK_REPORT_PATH.open("r", encoding="utf-8") as handle:
-        return json.load(handle)
+    for report_path in BENCHMARK_REPORT_PATHS:
+        if not report_path.exists():
+            continue
+        with report_path.open("r", encoding="utf-8") as handle:
+            return json.load(handle)
+
+    raise HTTPException(
+        status_code=404,
+        detail="benchmark_report.json not found. Run /benchmark/full-run first.",
+    )
