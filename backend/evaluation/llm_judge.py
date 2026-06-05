@@ -53,8 +53,8 @@ W_MULTIHOP  = 5
 MAX_HALLUC  = -10
 TOTAL_MAX   = 50
 
-# Minimum score awarded to GraphRAG when traversal clearly succeeded
-_MIN_TRAVERSAL_FLOOR = 20
+# Minimum score awarded when traversal clearly succeeded (prevents hard zero on valid chains)
+_MIN_TRAVERSAL_FLOOR = 5
 
 # ---------------------------------------------------------------------------
 # LLM Judge prompt

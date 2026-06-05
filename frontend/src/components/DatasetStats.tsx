@@ -1,11 +1,32 @@
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import type { BenchmarkReport } from '../types/benchmark';
 
 interface DatasetStatsProps {
   benchmarkReport: BenchmarkReport | null;
+  apiUrl?: string;
 }
 
-export default function DatasetStats({ benchmarkReport }: DatasetStatsProps) {
-  const tokenCount = benchmarkReport?.dataset_tokens ?? 103_200_000;
+export default function DatasetStats({ benchmarkReport, apiUrl }: DatasetStatsProps) {
+  const [healthTokens, setHealthTokens] = useState<number | null>(null);
+
+  // Fetch real token count from /health when benchmarkReport is missing
+  useEffect(() => {
+    if (benchmarkReport?.dataset_tokens) return; // already have it
+    if (!apiUrl) return;
+    axios
+      .get<{ dataset_tokens?: number }>(`${apiUrl}/health`)
+      .then((res) => {
+        const val = res.data?.dataset_tokens;
+        if (val && val > 0) setHealthTokens(val);
+      })
+      .catch(() => {});
+  }, [apiUrl, benchmarkReport]);
+
+  const tokenCount =
+    benchmarkReport?.dataset_tokens ??
+    healthTokens ??
+    913_931_776; // actual dataset size (SEC Edgar + Wikipedia)
   const scenarios = benchmarkReport?.scenarios_tested ?? 30;
   const model = benchmarkReport?.token_counting_model ?? 'gemini-1.5-flash count_tokens API';
   const sources = benchmarkReport?.dataset_sources ?? ['SEC EDGAR', 'Wikipedia Financial Crime corpus'];

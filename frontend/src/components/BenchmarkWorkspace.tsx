@@ -88,6 +88,7 @@ interface BenchmarkWorkspaceProps {
   themePreference: ThemePreference;
   onThemeChange: (theme: ThemePreference) => void;
   benchmarkReport: BenchmarkReport | null;
+  apiUrl?: string;
 }
 
 const quickQueries = [
@@ -150,6 +151,7 @@ export default function BenchmarkWorkspace({
   themePreference,
   onThemeChange,
   benchmarkReport,
+  apiUrl,
 }: BenchmarkWorkspaceProps) {
   const graphResult = results.GraphRAG;
   const reasoningPath = graphResult?.reasoning_path ?? [];
@@ -462,6 +464,7 @@ export default function BenchmarkWorkspace({
             onDownloadSnapshotPng={onDownloadSnapshotPng}
             sweepSummary={sweepSummary}
             benchmarkReport={benchmarkReport}
+            apiUrl={apiUrl}
           />
 
           <RunHistoryTimeline runHistory={runHistory} />

@@ -555,6 +555,7 @@ export default function App() {
             themePreference={themePreference}
             onThemeChange={setThemePreference}
             benchmarkReport={benchmarkReport}
+            apiUrl={apiUrl}
           />
         )}
       </Suspense>

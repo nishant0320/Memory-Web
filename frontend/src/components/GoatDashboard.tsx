@@ -43,6 +43,7 @@ interface GoatDashboardProps {
   onDownloadSnapshotPng: () => void;
   sweepSummary: SweepPresentationSummary | null;
   benchmarkReport?: BenchmarkReport | null;
+  apiUrl?: string;
 }
 
 export default function GoatDashboard({
@@ -59,6 +60,7 @@ export default function GoatDashboard({
   onDownloadSnapshotPng,
   sweepSummary,
   benchmarkReport,
+  apiUrl,
 }: GoatDashboardProps) {
   const graphAggregate = sweepSummary?.pipeline.GraphRAG;
   const investigationInsight = useMemo(
@@ -69,7 +71,7 @@ export default function GoatDashboard({
   return (
     <>
       <section className="grid gap-3 lg:grid-cols-3">
-        <DatasetStats benchmarkReport={benchmarkReport ?? null} />
+        <DatasetStats benchmarkReport={benchmarkReport ?? null} apiUrl={apiUrl} />
         <TokenReductionBadge summary={summary} results={results} />
         <AccuracyPanel graphEvaluation={evaluations.GraphRAG} benchmarkReport={benchmarkReport ?? null} />
       </section>

@@ -47,7 +47,7 @@ class Settings(BaseModel):
     VECTOR_RAG_MODEL: str = os.getenv("VECTOR_RAG_MODEL", "llama-3.1-8b-instant")
     GRAPHRAG_MODEL: str = os.getenv("GRAPHRAG_MODEL", "llama-3.1-8b-instant")
     GRAPHRAG_USE_LLM: bool = _env_bool("GRAPHRAG_USE_LLM", False)
-    HACKATHON_DEMO_MODE: bool = _env_bool("HACKATHON_DEMO_MODE", True)
+    HACKATHON_DEMO_MODE: bool = _env_bool("HACKATHON_DEMO_MODE", False)
     GRAPHRAG_URL: str = os.getenv("GRAPHRAG_URL", "http://localhost:8000")
     CHROMA_PERSIST_DIR: str = os.getenv("CHROMA_PERSIST_DIR", "./chroma_db")
     DATASET_TOKEN_COUNT: int = int(os.getenv("DATASET_TOKEN_COUNT", "0"))

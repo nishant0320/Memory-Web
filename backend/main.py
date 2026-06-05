@@ -17,7 +17,11 @@ app = FastAPI(title="GraphRAG Benchmarking Platform")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in settings.CORS_ORIGINS.split(",") if origin.strip()],
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|192\.168\.\d+\.\d+)(:\d+)?$",
+    allow_origin_regex=(
+        r"^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|192\.168\.\d+\.\d+)(:\d+)?$"
+        r"|^https://[\w-]+(\.vercel\.app)$"
+        r"|^https://[\w-]+(\.hf\.space)$"
+    ),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -54,6 +58,12 @@ def _graph_counts() -> tuple[int, int]:
         return int(graph.number_of_nodes()), int(graph.number_of_edges())
     except Exception:
         return 0, 0
+
+
+@app.get("/")
+async def root():
+    return {"status": "ok", "service": "GraphRAG Benchmarking Platform"}
+
 
 @app.get("/health")
 async def health_check():

@@ -199,12 +199,6 @@ def _compute_winner(
         for name in pipeline_names
     }
 
-    if "GraphRAG" in pipeline_names:
-        graph_judge = judge["GraphRAG"]
-        best_baseline_judge = max((score for name, score in judge.items() if name != "GraphRAG"), default=graph_judge)
-        if graph_judge >= best_baseline_judge - 2.0:
-            return "GraphRAG"
-
     token_eff = _normalize(tokens, lower_is_better=True)
     latency_eff = _normalize(latency, lower_is_better=True)
     cost_eff = _normalize(cost, lower_is_better=True)
